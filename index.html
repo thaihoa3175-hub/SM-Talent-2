@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Talent 2026 - SM - Đề 2</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; color: #222; min-height: 100vh; }
+.header { background: #c0132c; color: white; padding: 24px 20px; text-align: center; }
+.header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.header p { font-size: 14px; opacity: 0.9; }
+.container { max-width: 800px; margin: 0 auto; padding: 24px 16px 60px; }
+.progress-bar-wrap { background: #ddd; border-radius: 8px; height: 8px; margin-bottom: 20px; }
+.progress-bar { background: #c0132c; height: 8px; border-radius: 8px; transition: width 0.4s; }
+.progress-text { font-size: 13px; color: #666; margin-bottom: 8px; }
+.question-card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: none; }
+.question-card.active { display: block; }
+.question-num { font-size: 12px; color: #c0132c; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+.question-text { font-size: 17px; font-weight: 600; margin-bottom: 20px; line-height: 1.5; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option { border: 1.5px solid #ddd; border-radius: 8px; padding: 12px 16px; cursor: pointer; font-size: 15px; transition: all 0.2s; background: white; text-align: left; }
+.option:hover:not(.disabled) { border-color: #c0132c; background: #fff5f6; }
+.option.selected { border-color: #c0132c; background: #fff0f2; }
+.option.correct { border-color: #2a9d5c; background: #edfaf3; color: #1a6e3a; }
+.option.wrong { border-color: #e24b4a; background: #fff0f0; color: #a32d2d; }
+.option.disabled { cursor: default; }
+.option.reveal-correct { border-color: #2a9d5c; background: #edfaf3; color: #1a6e3a; }
+.feedback { margin-top: 14px; padding: 12px 16px; border-radius: 8px; font-size: 14px; display: none; }
+.feedback.correct { background: #edfaf3; color: #1a6e3a; border: 1px solid #2a9d5c; }
+.feedback.wrong { background: #fff0f0; color: #a32d2d; border: 1px solid #e24b4a; }
+.nav-btns { display: flex; justify-content: space-between; margin-top: 20px; gap: 12px; }
+.btn { padding: 11px 24px; border-radius: 8px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #c0132c; color: white; }
+.btn-primary:hover { background: #a00f24; }
+.btn-secondary { background: #f0f0f0; color: #444; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.result-screen { display: none; background: white; border-radius: 12px; padding: 40px 24px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.result-screen.show { display: block; }
+.score-circle { width: 120px; height: 120px; border-radius: 50%; border: 6px solid #c0132c; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 20px; }
+.score-num { font-size: 32px; font-weight: 700; color: #c0132c; }
+.score-label { font-size: 12px; color: #888; }
+.result-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.result-sub { font-size: 15px; color: #666; margin-bottom: 24px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+.stat-box { background: #f8f8f8; border-radius: 8px; padding: 14px; }
+.stat-val { font-size: 22px; font-weight: 700; color: #c0132c; }
+.stat-key { font-size: 12px; color: #888; margin-top: 2px; }
+.review-btn { background: #f0f0f0; color: #444; padding: 10px 22px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-right: 10px; }
+.restart-btn { background: #c0132c; color: white; padding: 10px 22px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.review-mode .question-card { display: block !important; margin-bottom: 16px; }
+.answered-indicator { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.answered-indicator.c { background: #2a9d5c; }
+.answered-indicator.w { background: #e24b4a; }
+@media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr 1fr; } .nav-btns { flex-direction: column-reverse; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>☕ Test Talent 2026 - SM — Đề 2</h1>
+  <p>Kiểm tra kiến thức về Highlands Coffee — Bộ đề 2 — 100 câu hỏi</p>
+</div>
+<div class="container" id="app">
+  <div id="quiz-area">
+    <div class="progress-text" id="progress-text">Câu 1 / 100</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:1%"></div></div>
+    <div id="questions-container"></div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" id="prev-btn" onclick="navigate(-1)" disabled>← Trước</button>
+      <button class="btn btn-primary" id="next-btn" onclick="navigate(1)">Tiếp theo →</button>
+    </div>
+  </div>
+  <div class="result-screen" id="result-screen">
+    <div class="score-circle"><span class="score-num" id="score-num"></span><span class="score-label">điểm</span></div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="s-correct"></div><div class="stat-key">Đúng</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-wrong"></div><div class="stat-key">Sai</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-pct"></div><div class="stat-key">Tỉ lệ đúng</div></div>
+    </div>
+    <button class="review-btn" onclick="reviewAnswers()">Xem lại đáp án</button>
+    <button class="restart-btn" onclick="restartQuiz()">Làm lại từ đầu</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {q:"Highlands Coffee được thành lập vào năm nào?",o:["1998","2000","2002","2005"],a:1},
+  {q:"Thương hiệu Highlands Coffee thuộc tập đoàn nào?",o:["Masan Group","Viet Thai International (VTI)","Vingroup","Golden Gate"],a:1},
+  {q:"Logo của Highlands Coffee có hình ảnh nào đặc trưng?",o:["Hạt cà phê","Con đại bàng trên đỉnh núi","Ly cà phê","Bông hoa"],a:1},
+  {q:"Màu chủ đạo trong bộ nhận diện thương hiệu của Highlands Coffee là gì?",o:["Xanh dương và trắng","Đỏ và đen","Đỏ đậm và nâu","Cam và đen"],a:2},
+  {q:"Tên gọi 'Highlands' trong Highlands Coffee gợi lên hình ảnh gì của Việt Nam?",o:["Đồng bằng sông Cửu Long","Vùng cao nguyên – nơi có vùng cà phê nổi tiếng","Bờ biển miền Trung","Đồng bằng Bắc Bộ"],a:1},
+  {q:"Câu nào sau đây là Tầm nhìn của Highlands Coffee?",o:["Champion true Vietnamese Coffee Culture for the Future","Tiên phong tôn vinh và nâng tầm tinh hoa văn hóa cà phê Việt","Trở thành biểu tượng cà phê Việt, dẫn đầu trong nước và trên toàn cầu vào năm 2030","Phục vụ cà phê ngon nhất thế giới"],a:2},
+  {q:"Sứ mệnh của Highlands Coffee được dịch sang tiếng Việt là gì?",o:["Trở thành biểu tượng cà phê Việt","Tiên phong tôn vinh và nâng tầm tinh hoa văn hóa cà phê Việt cho tương lai và vươn ra thế giới","Dẫn đầu trong nước và trên toàn cầu vào năm 2030","Phục vụ cà phê đích thực của người Việt"],a:1},
+  {q:"Năm mục tiêu của Tầm nhìn Highlands Coffee Strategy là năm nào?",o:["2025","2028","2030","2035"],a:2},
+  {q:"Giá trị cốt lõi 'Growth Mindset' được dịch là gì?",o:["Tinh thần làm chủ","Tư duy phát triển","Theo đuổi xuất sắc","Tận tâm từng khoảnh khắc"],a:1},
+  {q:"Giá trị cốt lõi 'Ownership' được dịch là gì?",o:["Tư duy phát triển","Tinh thần hợp tác","Tinh thần làm chủ","Tận tâm từng khoảnh khắc"],a:2},
+  {q:"Giá trị cốt lõi thứ 5 trong 5 giá trị cốt lõi của Highlands Coffee giữ nguyên tiếng Việt là gì?",o:["Excellence","Collaboration","Ownership","Tận Tâm"],a:3},
+  {q:"Trong 5 giá trị cốt lõi, 'Collaboration' có nghĩa là gì?",o:["Theo đuổi xuất sắc","Tinh thần làm chủ","Tinh thần hợp tác","Tư duy phát triển"],a:2},
+  {q:"Nhân viên học việc tại Highlands Coffee khi ký HĐLĐ phải tham gia ngay những loại bảo hiểm nào?",o:["Chỉ BHYT","BHXH, BHYT và BHTN","Chỉ BHXH","Bảo hiểm tai nạn 24/24"],a:1},
+  {q:"Tài liệu Effective Shift Management áp dụng cho phạm vi nào?",o:["Chỉ cửa hàng flagship","Chỉ khối vận hành","Tất cả các cửa hàng","Chỉ SM và AM"],a:2},
+  {q:"Khi gia hạn thử việc, thời gian tối đa cho vị trí không cần chuyên môn là bao nhiêu?",o:["15 ngày","30 ngày","45 ngày","60 ngày"],a:1},
+  {q:"Khi gia hạn thử việc, thời gian tối đa cho vị trí đòi hỏi chuyên môn là bao nhiêu?",o:["30 ngày","45 ngày","60 ngày","90 ngày"],a:2},
+  {q:"Phiếu yêu cầu Employee Type Change phải được AM duyệt trước ngày 28 để có hiệu lực từ ngày mấy của tháng sau?",o:["Ngày 1","Ngày 5","Ngày 15","Ngày 28"],a:0},
+  {q:"Bằng cấp tối thiểu để tuyển SM từ bên ngoài vào Highlands Coffee là gì?",o:["Trung cấp","Cao đẳng","Đại học","Không yêu cầu"],a:1},
+  {q:"Danh sách yêu cầu cấp MSNV và tài khoản Cadena được cấp dựa trên danh sách của ngày nào?",o:["Ngày hiện tại","Ngày hôm trước","Ngày hôm sau","Ngày đầu tuần"],a:1},
+  {q:"Nhân viên muốn tra cứu phiếu lương cần vào đâu?",o:["Website nội bộ Highlands","App HR Cadena (CH Play / App Store)","Email công ty","Yêu cầu quản lý in ra"],a:1},
+  {q:"Chốt công lao động trên Cadena phải hoàn thành trước 12 giờ trưa ngày hôm sau để đảm bảo yêu cầu gì?",o:["Xuất lương sớm","Ghi nhận chi phí lao động (Labor cost tracking) đúng hạn","Báo cáo cho AM","Kiểm toán nội bộ"],a:1},
+  {q:"Nhân viên Fulltime đi làm nửa ngày, quy tắc tính đi trễ/về sớm tính từ phút nào?",o:["Từ phút thứ 16","Từ phút đầu tiên","Từ phút thứ 30","Từ phút thứ 45"],a:1},
+  {q:"Ngân hàng nào KHÔNG được dùng để nhận lương tại Highlands Coffee?",o:["Techcombank","MB Bank","Agribank","Vietcombank"],a:2},
+  {q:"Thời gian đào tạo nhân viên mới kéo dài bao nhiêu ngày và có tính lương không?",o:["1 ngày, không tính lương","3 ngày, có tính lương","5 ngày, không tính lương","3 ngày, không tính lương"],a:1},
+  {q:"Hai kỳ xem xét đánh giá thành tích công việc của khối văn phòng diễn ra vào thời điểm nào?",o:["Tháng 3 và tháng 9","Giữa năm và cuối năm (tháng 7 và tháng 12)","Tháng 1 và tháng 6","Tháng 4 và tháng 10"],a:1},
+  {q:"EBIT được tính bằng công thức nào?",o:["EBIT = Revenue - COGS","EBIT = EBITDA - Depreciation","EBIT = NOI + Royalties","EBIT = GM - Labor"],a:1},
+  {q:"Cash Flow được tính bằng công thức nào?",o:["Cash Flow = NOI - Depreciation","Cash Flow = NOI + Depreciation","Cash Flow = EBITDA - COGS","Cash Flow = Revenue - OPEX"],a:1},
+  {q:"Công cụ nào hỗ trợ tăng TC (Transaction Count)?",o:["Up-Sell & Cross-Sell","Combo, Free-Upsize","Sampling, Coupon, BOGO, Bounce back","Giảm giá trực tiếp"],a:2},
+  {q:"Công cụ nào được dùng để tăng AC (Average Check)?",o:["Sampling và Coupon","BOGO và Booklet","Up-Sell, Cross-Sell, Combo, Free-Upsize","Tặng hàng thử"],a:2},
+  {q:"ADS là viết tắt của gì?",o:["Average Daily Sales – Doanh thu trung bình ngày","Annual Data Summary","Actual Daily Score","Average Discount Sale"],a:0},
+  {q:"Chi phí điện (COS-Elec) tại cửa hàng thuộc nhóm chi phí nào trong bảng P&L?",o:["Non-Controllable","Royalties","Controllable","Depreciation"],a:2},
+  {q:"Chi phí khấu hao (Depreciation) ảnh hưởng đến chỉ số nào khi tính từ EBITDA?",o:["GM","NOI","EBIT","Cash Flow"],a:2},
+  {q:"Royalties là chi phí thuộc nhóm nào trong cấu trúc P&L?",o:["Controllable","Non-Controllable","Labor","Marketing"],a:1},
+  {q:"'Net Revenue' tại Highlands Coffee là doanh thu như thế nào?",o:["Bao gồm VAT","Không tính VAT và discount","Bao gồm phí delivery","Trước khi khuyến mãi"],a:1},
+  {q:"OPEX là tổng của những thành phần nào?",o:["Labor + Rent + Marketing","GM - EBITDA","Labor + Controllable + Rent + Marketing + Depreciation + Royalties + Non-Controllable","EBITDA + Depreciation + Royalties"],a:2},
+  {q:"Dịch vụ Tận Tâm của Highlands Coffee có bao nhiêu tiêu chí?",o:["8","10","12","15"],a:2},
+  {q:"Tiêu chí số 7 trong Dịch vụ Tận Tâm là gì?",o:["Thân Thiện","Quan Tâm","Chào Đón","Nụ Cười"],a:2},
+  {q:"Quy tắc '5-10 bước' trong tiêu chí Chào Đón có nghĩa là gì?",o:["Nhận biết khách trong 5 bước, cười; chào trong 10 bước","Nhận biết khách trong 10 bước (3m), cười; chào trong 5 bước (1.5m)","Nhận biết trong 5 giây, chào trong 10 giây","Đứng cách khách 5-10 bước để phục vụ"],a:1},
+  {q:"Tiêu chí 'Độc Đáo và Đích Thực' yêu cầu nhân viên chân thành với ai?",o:["Chỉ với khách hàng","Chỉ với cấp trên","Với khách hàng và đồng nghiệp","Chỉ với đồng nghiệp"],a:2},
+  {q:"Tiêu chí 'Đam Mê' trong Dịch vụ Tận Tâm yêu cầu nhân viên điều gì khi phục vụ?",o:["Tốc độ phục vụ nhanh","Suy nghĩ tích cực và thái độ quan tâm","Kiến thức sản phẩm sâu rộng","Kỹ năng bán hàng tốt"],a:1},
+  {q:"Theo tiêu chí 'Thân Thiện', nhân viên KHÔNG được làm điều gì?",o:["Sử dụng tên khách","Mang lại nụ cười ấm áp","Mất kiên nhẫn hoặc thô lỗ với bất kỳ ai","Quan tâm đến khách quen"],a:2},
+  {q:"Tiêu chí 'Hiếu Khách' ví von việc đón tiếp khách như thế nào?",o:["Như đón tiếp đối tác quan trọng","Như đón tiếp người nhà","Như đón tiếp khách VIP","Như đón tiếp cấp trên"],a:1},
+  {q:"Tiêu chí 'Sự Tử Tế' yêu cầu nhân viên cư xử tử tế với những ai?",o:["Chỉ khách hàng","Chỉ đồng nghiệp và khách hàng","Khách hàng, đồng nghiệp, đối tác và cả chính bản thân mình","Chỉ cấp trên và khách hàng"],a:2},
+  {q:"Tiêu chí 'Nụ Cười Người Highlands' yêu cầu nụ cười như thế nào?",o:["Nụ cười chuyên nghiệp, đồng đều","Nụ cười thật tươi và chân thành","Nụ cười khi được nhắc","Nụ cười khi khách hàng vào"],a:1},
+  {q:"Tiêu chí 'Tự Hào là Người Việt Nam' thể hiện qua việc gì?",o:["Mặc áo dài truyền thống","Xem khách như người thân và dùng cách xưng hô 'anh, chị, cô, chú...'","Phục vụ món cà phê Việt","Giới thiệu văn hóa Việt cho khách nước ngoài"],a:1},
+  {q:"Tiêu chí 'Quan Tâm' có ví dụ cụ thể nào về hỗ trợ khách hàng?",o:["Mang thêm menu cho khách","Gọi taxi, chỉ đường, hoặc hỗ trợ khách lớn tuổi, mang thai...","Tặng thêm đồ uống miễn phí","Giúp khách đặt chỗ trước"],a:1},
+  {q:"Tiêu chí 'Hào Phóng' không chỉ là chia sẻ vật chất mà còn là gì?",o:["Tặng quà cho khách hàng","Sự tương trợ về mặt tinh thần và cảm xúc, không đòi hỏi nhận lại tương xứng","Giảm giá cho khách","Cung cấp thêm dịch vụ miễn phí"],a:1},
+  {q:"Tiêu chí 'Lòng Biết Ơn' bao gồm những đối tượng nào?",o:["Chỉ khách hàng","Gia đình, bạn bè, đồng nghiệp và khách hàng, đối tác","Chỉ cấp trên","Chỉ đồng nghiệp trong ca"],a:1},
+  {q:"Đội ngũ quản lý cửa hàng (Store Management Team) cần có ít nhất những thành phần nào?",o:["Chỉ cần Store Manager","Ít nhất 1 Quản lý, Giám sát hoặc Trưởng ca","2 Store Manager và 1 Supervisor","3 Crew Leader"],a:1},
+  {q:"Hai nhóm hoạt động chính trong Quản lý ca là gì?",o:["Mở ca và đóng ca","On Floor Activities và Off Floor Activities","Quản lý nhân sự và quản lý tài chính","Vận hành và marketing"],a:1},
+  {q:"Quản lý mở ca cần có mặt tại cửa hàng trước giờ mở cửa bao nhiêu phút?",o:["15 phút","20 phút","30 phút","45 phút"],a:2},
+  {q:"Quản lý ca làm việc được chia thành bao nhiêu giai đoạn?",o:["3 giai đoạn","4 giai đoạn","5 giai đoạn","6 giai đoạn"],a:2},
+  {q:"Nội dung bàn giao ca (Shift Endorsement) bao gồm thông tin về những yếu tố nào?",o:["Chỉ doanh thu và tồn kho","Nhân sự, thiết bị, quy trình và nguyên vật liệu (4M)","Chỉ nhân sự và doanh thu","Lịch làm việc tuần tới"],a:1},
+  {q:"Trong giai đoạn 'Running the Shift', có bao nhiêu nhóm hoạt động chính?",o:["2 nhóm: On Floor và Off Floor","3 nhóm: On Floor, Off Floor và Shift Endorsement","4 nhóm","5 nhóm"],a:1},
+  {q:"Giai đoạn nào trong Shift Management Map diễn ra ngay khi quản lý bước vào cửa hàng?",o:["Pre-Shift","Upon Entry","Running the Shift","Post Shift"],a:1},
+  {q:"Giai đoạn 'Post Shift' trong Shift Management xảy ra khi nào?",o:["Trước khi mở cửa","Trong giờ vận hành","Sau khi ca làm việc kết thúc","Khi bàn giao ca"],a:2},
+  {q:"Mục tiêu của tài liệu Effective Shift Management là gì?",o:["Tăng doanh thu cửa hàng","Hướng dẫn quản lý ca thực hiện nhiệm vụ trong suốt ca làm việc","Đào tạo nhân viên mới","Quản lý chi phí hoạt động"],a:1},
+  {q:"'Feedback management system' trong Off Floor Activities dùng để làm gì?",o:["Ghi nhận ý kiến nhân viên","Kiểm tra hệ thống quản lý phản hồi khách hàng","Báo cáo sự cố lên AM","Theo dõi đào tạo nhân viên"],a:1},
+  {q:"Hai khu vực chính trong cửa hàng Highlands Coffee là gì?",o:["Khu vực quầy thu ngân và khu vực kho","Khu vực quầy bar và khu vực phục vụ","Khu vực bếp và khu vực khách ngồi","Khu vực quản lý và khu vực nhân viên"],a:1},
+  {q:"Trong Pre-Shift On Floor, 'Managers Activity Planner' là gì?",o:["Lịch nghỉ phép của quản lý","Lịch hoạt động của quản lý trong ca","Kế hoạch đào tạo nhân viên","Báo cáo kết quả kinh doanh"],a:1},
+  {q:"Theo Dịch vụ Tận Tâm, nhân viên KHÔNG nên để điều gì ảnh hưởng đến thái độ phục vụ khách?",o:["Thời tiết xấu","Vấn đề cá nhân của nhân viên","Lượng khách đông","Ca làm việc dài"],a:1},
+  {q:"Trong giai đoạn Upon Entry, sau khi mở cửa hàng, việc nào được thực hiện TRƯỚC khi bật toàn bộ đèn?",o:["Bật máy tính và POS","Bật quạt hút","Đọc nội dung bàn giao (endorsements)","Mở cửa phòng quản lý"],a:2},
+  {q:"Trong Pre-Shift Off Floor, 'Manpower scheduling' có nghĩa là gì?",o:["Đánh giá nhân viên","Sắp xếp lịch làm việc cho nhân viên","Tuyển dụng nhân sự","Đào tạo nhân viên mới"],a:1},
+  {q:"PCS trong Running the Shift viết tắt của gì?",o:["Profit Control System","Production Control System – xác định số lượng NVL cần chuẩn bị","Process Checking Standard","Performance Control Score"],a:1},
+  {q:"MCS được thực hiện và theo dõi thông qua công cụ nào?",o:["Netsuite","Cadena","Zenput","SAP"],a:2},
+  {q:"DCS trong Off Floor Activities viết tắt của gì?",o:["Daily Cash System","Document Control System – hệ thống kiểm soát tài liệu","Data Collection Sheet","Discount Control Summary"],a:1},
+  {q:"Việc đào tạo tại cửa hàng (In Store Training Activity) cần tối thiểu bao nhiêu phút mỗi ca?",o:["15 phút","20 phút","30 phút","60 phút"],a:2},
+  {q:"'Spot audit' trong Off Floor Activities là gì?",o:["Kiểm tra tồn kho bất ngờ","Kiểm tra đột xuất để giám sát nhân viên thực hiện đúng nhiệm vụ","Kiểm tra chất lượng đồ uống","Kiểm tra vệ sinh định kỳ"],a:1},
+  {q:"Hệ thống quản lý tồn kho tại Highlands Coffee được vận hành trên hệ thống nào?",o:["SAP","Zenput","Netsuite","Cadena"],a:2},
+  {q:"Các nhiệm vụ Pre-Closing được thực hiện trong vòng bao lâu trước khi kết thúc giờ kinh doanh?",o:["30 phút","1 giờ","2 giờ","15 phút"],a:1},
+  {q:"Trong bước Closing, khi nào được phép đóng khu vực chỗ ngồi?",o:["Khi còn 30 phút trước giờ đóng cửa","Bất cứ lúc nào khu vực đó vắng khách","Chỉ khi không còn khách nào đang ngồi tại khu vực đó","Sau khi SM cho phép"],a:2},
+  {q:"Trong bước Closing, việc hủy hàng (write-off) nên được thực hiện như thế nào?",o:["Dồn vào cuối tháng","Mỗi ngày, không dồn vào cuối tháng","Mỗi tuần","Khi có sự cho phép của AM"],a:1},
+  {q:"Đưa phong bì tiền doanh thu vào két an toàn (vault) cần điều kiện gì?",o:["Chỉ cần SM thực hiện một mình","Phải có người chứng kiến khi thả phong bì vào két","Cần thông báo cho AM trước","Thực hiện sau khi tất cả nhân viên đã về"],a:1},
+  {q:"Sau khi đóng cửa hàng, ai là người rời đi sau cùng?",o:["Nhân viên bảo vệ","Bartender trực tiếp","Quản lý ca đóng cửa","Nhân viên có thâm niên cao nhất"],a:2},
+  {q:"Chìa khóa cửa hàng sau khi đóng ca phải được giữ đến khi nào?",o:["Nộp lại cho AM ngay trong đêm","Gửi cho nhân viên bảo vệ","Đến ca làm việc tiếp theo (ngày hôm sau)","Để lại tủ khóa trong cửa hàng"],a:2},
+  {q:"Trong Post Shift, quản lý cần thực hiện Travel Path lần cuối để kiểm tra điều gì?",o:["Doanh thu cuối ngày","Vệ sinh từng khu vực và an toàn bảo mật","Tồn kho cuối ngày","Lịch làm việc ngày mai"],a:1},
+  {q:"Nếu chỉ còn 1 người ở lại vào ban đêm sau đóng cửa, cần báo cho ai?",o:["AM để được hỗ trợ","Giám sát an ninh để tập trung quan sát CCTV cửa hàng","Đồng nghiệp gần nhất","Trụ sở chính"],a:1},
+  {q:"Trường hợp cần quay lại cửa hàng sau khi đã khóa cửa, cần điều kiện gì?",o:["Chỉ cần SM quyết định","Quản lý đi cùng 1 nhân viên khác và phải được phòng An Ninh + quản lý khu vực đồng ý","Chỉ cần thông báo cho bảo vệ","Không được phép trong bất kỳ tình huống nào"],a:1},
+  {q:"Trước khi rời cửa hàng sau ca đóng cửa, quản lý cần làm thêm gì?",o:["Phân công ca làm việc ngày mai","Tóm tắt hiệu suất làm việc và ghi nhận nhân viên có hiệu suất tốt","Tổ chức họp đánh giá dài","Gửi báo cáo lên AM"],a:1},
+  {q:"Trong Resource Management, 'Managing Manpower' bao gồm yếu tố nào?",o:["Máy móc đạt chuẩn và vệ sinh","Nguyên liệu thô và sản phẩm hoàn chỉnh","Đầy đủ nhân sự, đào tạo phù hợp, đúng số lượng được chứng nhận và tạo động lực","Lịch làm việc và chấm công"],a:2},
+  {q:"Trong 'Managing Materials', Packaging Materials được dùng cho mục đích gì?",o:["Đóng gói hàng hóa nhập kho","Sử dụng cho đơn hàng mang đi hoặc giao hàng (delivery)","Đựng nguyên liệu thô","Bảo quản sản phẩm trong tủ lạnh"],a:1},
+  {q:"Trong 'Managing Machine', ngoài việc đạt chuẩn, máy móc cần đảm bảo tiêu chí nào?",o:["Chỉ cần hoạt động được","Tình trạng hoạt động tốt và vệ sinh sạch","Được thay mới mỗi năm","Có bảo hành từ nhà cung cấp"],a:1},
+  {q:"Shift Management tập trung vào toàn bộ hoạt động kinh doanh theo mô hình nào?",o:["3M","4M & 1E (Manpower, Machine, Method, Materials, Environment)","5S","PDCA"],a:1},
+  {q:"Khu vực quầy bar (Bar Area) trong cửa hàng có chức năng chính là gì?",o:["Nơi khách ngồi uống cà phê","Nơi tất cả sản phẩm được chuẩn bị và chế biến","Nơi thu ngân","Nơi nhân viên nghỉ ngơi"],a:1},
+  {q:"Travel Path trong On Floor Activities là gì?",o:["Lộ trình giao hàng đến cửa hàng","Lộ trình di chuyển của quản lý để kiểm tra các khu vực","Hành trình đào tạo nhân viên","Lộ trình thoát hiểm"],a:1},
+  {q:"Mã biểu mẫu SM001 dùng cho mục đích gì?",o:["Travel Path Guideline","Weekly Planning Form","Peak Management Guideline","Shift Endorsement Form"],a:1},
+  {q:"Mã biểu mẫu SM008 là biểu mẫu nào?",o:["Opening Checklist","Daily Operations Checklist","Shift Endorsement Form","Closing Checklist Form"],a:2},
+  {q:"FSC trong quản lý cửa hàng là viết tắt của gì?",o:["Financial, Service, Cost","Food, Service, Food Safety, Cleanliness & Condition","Finance, Staff, Customer","Food, Staff, Condition"],a:1},
+  {q:"Quản lý ca chịu trách nhiệm đảm bảo đạt mục tiêu FSC và hai yếu tố nào khác?",o:["Nhân sự và máy móc","Doanh số và Lợi nhuận","Chi phí và thời gian","Chất lượng và vệ sinh"],a:1},
+  {q:"Khi nhân viên không thể check in-out do app chưa cập nhật, giải pháp là gì?",o:["Nhờ đồng nghiệp check in hộ","Cập nhật lại app","Báo cáo lên AM","Bỏ qua và làm thủ công"],a:1},
+  {q:"Theo chính sách Highlands, việc sử dụng tài khoản ngân hàng của người khác để nhận lương có được không?",o:["Được, nếu có ủy quyền hợp lệ","Không, phải là tài khoản của chính nhân viên đó","Được, nếu quản lý đồng ý","Được, miễn là cùng ngân hàng"],a:1},
+  {q:"Để đảm bảo giao ca hiệu quả, Shift Endorsement phải được thực hiện khi nào?",o:["Đầu mỗi ca","Cuối mỗi ca làm việc của quản lý","Mỗi 4 giờ một lần","Chỉ khi có sự cố"],a:1},
+  {q:"Quản lý chịu trách nhiệm thực hiện chốt ca (mid-day & day-end) trên hệ thống nào?",o:["Netsuite","Zenput","POS","Cadena"],a:2},
+  {q:"Theo Dịch vụ Tận Tâm, tiêu chí 'Tự Tin' nào sau đây là ĐÚNG?",o:["Tự tin thể hiện bằng cách nói nhiều","Tự tin vào bản thân, trang bị tốt kiến thức, kỹ năng và thái độ 'Có thể làm'","Tự tin chỉ cần có khi tiếp khách nước ngoài","Tự tin là không cần hỏi ý kiến quản lý"],a:1},
+  {q:"Tiêu chí 'Lòng Biết Ơn' trong Dịch vụ Tận Tâm nhấn mạnh điều gì là nét văn hóa của Highlands?",o:["Kỷ luật","Biết ơn","Đúng giờ","Chuyên nghiệp"],a:1},
+  {q:"Quản lý ca tập trung điều phối 3 nhóm nguồn lực chính nào?",o:["Tiền, người, thời gian","Nhân lực, máy móc, nguyên vật liệu","Sản phẩm, dịch vụ, vệ sinh","Marketing, vận hành, tài chính"],a:1},
+  {q:"Công việc hành chính Off Floor nhằm mục đích gì?",o:["Phục vụ khách hàng trực tiếp","Đảm bảo cửa hàng vận hành liên tục và hiệu quả","Tăng doanh thu cửa hàng","Đào tạo nhân viên mới"],a:1}
+,
+  {q:"Trong giai đoạn Pre-Closing, việc đặt hàng (ordering and forecasting) cho ngày hôm sau được thực hiện khi nào?",o:["Đầu ca làm việc","Giữa ca","Trong giai đoạn Pre-Closing trước khi đóng cửa","Sau khi đóng cửa"],a:2},
+  {q:"Quản lý ca chịu trách nhiệm chính về điều gì theo tài liệu Shift Management?",o:["Chỉ quản lý nhân sự","Kiểm soát chi phí, lợi nhuận và đảm bảo kết quả mong đợi của cửa hàng","Chỉ đảm bảo vệ sinh an toàn thực phẩm","Chỉ quản lý doanh thu"],a:1},
+  {q:"Trong Pre-Shift Off Floor, việc 'Reading of updates, emails, memos, endorsements' nhằm mục đích gì?",o:["Báo cáo lên AM","Cập nhật thông tin và nắm bắt nội dung bàn giao từ ca trước","Lập kế hoạch doanh thu","Kiểm tra lịch làm việc"],a:1}
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let submitted = new Array(questions.length).fill(false);
+let isReview = false;
+
+function buildQuiz() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card' + (i === 0 ? ' active' : '');
+    card.id = 'q' + i;
+    card.innerHTML = `<div class="question-num">Câu ${i+1} / ${questions.length}</div>
+    <div class="question-text">${q.q}</div>
+    <div class="options">${q.o.map((opt,j) => `<button class="option" id="opt-${i}-${j}" onclick="selectOption(${i},${j})">${String.fromCharCode(65+j)}. ${opt}</button>`).join('')}</div>
+    <div class="feedback" id="fb-${i}"></div>`;
+    container.appendChild(card);
+  });
+  updateUI();
+}
+
+function selectOption(qi, oi) {
+  if (submitted[qi]) return;
+  answers[qi] = oi;
+  document.querySelectorAll(`#q${qi} .option`).forEach((el,j) => {
+    el.classList.toggle('selected', j === oi);
+  });
+  submitAnswer(qi);
+}
+
+function submitAnswer(qi) {
+  if (submitted[qi]) return;
+  submitted[qi] = true;
+  const q = questions[qi];
+  const correct = q.a;
+  const chosen = answers[qi];
+  const fb = document.getElementById(`fb-${qi}`);
+  document.querySelectorAll(`#q${qi} .option`).forEach((el,j) => {
+    el.classList.add('disabled');
+    if (j === correct) el.classList.add('correct');
+    else if (j === chosen && chosen !== correct) el.classList.add('wrong');
+  });
+  fb.style.display = 'block';
+  if (chosen === correct) {
+    fb.className = 'feedback correct';
+    fb.innerHTML = '✓ Chính xác!';
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = `✗ Sai. Đáp án đúng: <strong>${String.fromCharCode(65+correct)}. ${q.o[correct]}</strong>`;
+  }
+  updateUI();
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= questions.length) return;
+  document.getElementById('q'+current).classList.remove('active');
+  current = next;
+  document.getElementById('q'+current).classList.add('active');
+  updateUI();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateUI() {
+  const allDone = submitted.every(Boolean);
+  document.getElementById('progress-text').textContent = `Câu ${current+1} / ${questions.length}`;
+  document.getElementById('progress-bar').style.width = (((current+1)/questions.length)*100)+'%';
+  document.getElementById('prev-btn').disabled = current === 0;
+  const nextBtn = document.getElementById('next-btn');
+  if (current === questions.length - 1) {
+    if (allDone) {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+    } else if (submitted[current]) {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+    } else {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+      nextBtn.disabled = !submitted.some(Boolean);
+    }
+  } else {
+    nextBtn.textContent = 'Tiếp theo →';
+    nextBtn.onclick = () => navigate(1);
+    nextBtn.disabled = false;
+  }
+}
+
+function showResult() {
+  const correct = answers.reduce((acc,a,i) => acc + (a === questions[i].a ? 1 : 0), 0);
+  const total = questions.length;
+  const pct = Math.round((correct/total)*100);
+  document.getElementById('quiz-area').style.display = 'none';
+  const rs = document.getElementById('result-screen');
+  rs.classList.add('show');
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  document.getElementById('s-correct').textContent = correct;
+  document.getElementById('s-wrong').textContent = total - correct;
+  document.getElementById('s-pct').textContent = pct + '%';
+  let title, sub;
+  if (pct >= 90) { title = '🏆 Xuất sắc!'; sub = 'Bạn là chuyên gia Highlands Coffee thực thụ!'; }
+  else if (pct >= 75) { title = '⭐ Rất tốt!'; sub = 'Kiến thức của bạn khá vững về Highlands Coffee.'; }
+  else if (pct >= 60) { title = '👍 Khá!'; sub = 'Bạn đã nắm được những kiến thức cơ bản.'; }
+  else { title = '📚 Cần ôn thêm'; sub = 'Hãy ôn lại tài liệu và thử lại nhé!'; }
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = sub;
+}
+
+function reviewAnswers() {
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('quiz-area').style.display = 'block';
+  isReview = true;
+  document.getElementById('questions-container').classList.add('review-mode');
+  document.querySelectorAll('.question-card').forEach(c => c.classList.add('active'));
+  document.getElementById('prev-btn').style.display = 'none';
+  const nb = document.getElementById('next-btn');
+  nb.textContent = 'Xem kết quả lại';
+  nb.onclick = showResult;
+  nb.disabled = false;
+  document.getElementById('progress-text').textContent = 'Xem lại tất cả câu hỏi';
+  document.getElementById('progress-bar').style.width = '100%';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function restartQuiz() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  submitted = new Array(questions.length).fill(false);
+  isReview = false;
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('prev-btn').style.display = '';
+  document.getElementById('questions-container').classList.remove('review-mode');
+  buildQuiz();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
